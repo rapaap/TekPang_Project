@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import '../../models/booking_models.dart';
-import '../../services/booking_service.dart';
-import '../../screens/success_screen.dart';
+import '../models/booking_models.dart';
+import '../services/booking_service.dart';
+import 'success_screen.dart';
 
 // FormScreen menampilkan halaman konfirmasi sebelum data dikirim.
 // Pengguna dapat mengisi detail masalah dan nomor WhatsApp.
@@ -11,8 +11,7 @@ class FormScreen extends StatefulWidget {
   const FormScreen({super.key, required this.booking});
 
   @override
-  // ignore: library_private_types_in_public_api
-  _FormScreenState createState() => _FormScreenState();
+  State<FormScreen> createState() => _FormScreenState();
 }
 
 class _FormScreenState extends State<FormScreen> {
@@ -23,30 +22,69 @@ class _FormScreenState extends State<FormScreen> {
   // Menandai apakah aplikasi sedang memproses submit.
   bool _isLoading = false;
 
+  @override
+  void dispose() {
+    // Bersihkan controller saat widget dihapus untuk mencegah memory leak.
+    _descCtrl.dispose();
+    _waCtrl.dispose();
+    super.dispose();
+  }
+
   void _prosesSubmit() async {
+    // Validasi input sebelum submit.
+    final deskripsi = _descCtrl.text.trim();
+    final noWa = _waCtrl.text.trim();
+
+    if (deskripsi.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Mohon isi detail masalah terlebih dahulu.')),
+      );
+      return;
+    }
+    if (noWa.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Mohon isi nomor WhatsApp terlebih dahulu.')),
+      );
+      return;
+    }
+
     // Tampilkan loading selama proses submit.
     // Ini mencegah pengguna menekan tombol berulang kali.
     setState(() => _isLoading = true);
 
-    // Simpan input ke model booking yang diteruskan dari halaman sebelumnya.
-    // FormScreen menggunakan satu instance BookingModel untuk membawa data antar halaman.
-    widget.booking.deskripsi = _descCtrl.text;
-    widget.booking.noWhatsapp = _waCtrl.text;
+    // Buat model baru dengan data lengkap untuk dikirim ke service.
+    final bookingData = BookingModel(
+      jenisKeperluan: widget.booking.jenisKeperluan,
+      tingkatKesulitan: widget.booking.tingkatKesulitan,
+      deskripsi: deskripsi,
+      noWhatsapp: noWa,
+    );
 
     // Panggil service untuk menyimpan/mengirim data.
     // Service ini bertanggung jawab membuat pesan WhatsApp dan membuka aplikasi.
-    bool sukses = await BookingService.simpanDataKeSistem(widget.booking);
+    final bool sukses = await BookingService.simpanDataKeSistem(bookingData);
 
     // Pastikan widget masih tersedia sebelum mengubah state.
     if (!mounted) return;
 
     setState(() => _isLoading = false);
 
-    // Jika berhasil, buka halaman sukses dan ganti route saat ini.
     if (sukses) {
+      // Jika berhasil, buka halaman sukses dan ganti route saat ini.
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (context) => const SuccessScreen()),
+      );
+    } else {
+      // Tampilkan pesan error jika WhatsApp tidak dapat dibuka.
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Gagal membuka WhatsApp. Pastikan WhatsApp sudah terpasang di perangkat.',
+          ),
+          backgroundColor: Colors.red,
+          duration: Duration(seconds: 4),
+        ),
       );
     }
   }
@@ -54,14 +92,14 @@ class _FormScreenState extends State<FormScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text("Konfirmasi Pesanan")),
+      appBar: AppBar(title: const Text("Konfirmasi Pesanan")),
       body: Padding(
-        padding: EdgeInsets.all(20.0),
+        padding: const EdgeInsets.all(20.0),
         child: SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              const Text(
                 "Ringkasan Layanan:",
                 style: TextStyle(fontWeight: FontWeight.bold),
               ),
@@ -70,26 +108,26 @@ class _FormScreenState extends State<FormScreen> {
                 // Ini membantu pengguna memastikan pilihan sebelum submit.
                 "${widget.booking.jenisKeperluan} - ${widget.booking.tingkatKesulitan}",
               ),
-              SizedBox(height: 20),
+              const SizedBox(height: 20),
               TextField(
                 controller: _descCtrl,
                 maxLines: 3,
-                decoration: InputDecoration(
+                decoration: const InputDecoration(
                   labelText: "Jelaskan detail masalah",
                   border: OutlineInputBorder(),
                 ),
               ),
-              SizedBox(height: 15),
+              const SizedBox(height: 15),
               TextField(
                 controller: _waCtrl,
                 keyboardType: TextInputType.phone,
-                decoration: InputDecoration(
+                decoration: const InputDecoration(
                   labelText: "Nomor WhatsApp",
                   prefixText: "+62 ",
                   border: OutlineInputBorder(),
                 ),
               ),
-              SizedBox(height: 30),
+              const SizedBox(height: 30),
               SizedBox(
                 width: double.infinity,
                 height: 50,
@@ -98,8 +136,8 @@ class _FormScreenState extends State<FormScreen> {
                   // Ini mencegah submit ganda dan menunjukkan status loading.
                   onPressed: _isLoading ? null : _prosesSubmit,
                   child: _isLoading
-                      ? CircularProgressIndicator(color: Colors.white)
-                      : Text("SUBMIT PESANAN"),
+                      ? const CircularProgressIndicator(color: Colors.white)
+                      : const Text("SUBMIT PESANAN"),
                 ),
               ),
             ],

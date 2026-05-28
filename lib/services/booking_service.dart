@@ -20,12 +20,18 @@ class BookingService {
   }
 
   static Future<void> kirimKeWhatsApp(BookingModel data) async {
-    String pesan =
+    // Gunakan nilai default jika ada field yang null untuk menghindari teks "null".
+    final layanan = data.jenisKeperluan ?? '-';
+    final tingkat = data.tingkatKesulitan ?? '-';
+    final masalah = data.deskripsi ?? '-';
+    final kontak = data.noWhatsapp ?? '-';
+
+    final String pesan =
         "Halo Admin, Saya butuh teknisi:\n\n"
-        "*Layanan:* ${data.jenisKeperluan}\n"
-        "*Tingkat:* ${data.tingkatKesulitan}\n"
-        "*Masalah:* ${data.deskripsi}\n"
-        "*Kontak WA:* ${data.noWhatsapp}";
+        "*Layanan:* $layanan\n"
+        "*Tingkat:* $tingkat\n"
+        "*Masalah:* $masalah\n"
+        "*Kontak WA:* $kontak";
 
     final whatsappAppUri = Uri.parse(
       "whatsapp://send?phone=$_adminPhone&text=${Uri.encodeComponent(pesan)}",
@@ -40,6 +46,12 @@ class BookingService {
     } else if (await canLaunchUrl(whatsappWebUri)) {
       // Jika aplikasi tidak tersedia, buka WhatsApp Web sebagai fallback.
       await launchUrl(whatsappWebUri, mode: LaunchMode.externalApplication);
+    } else {
+      // Jika tidak ada cara untuk membuka WhatsApp, lempar exception.
+      // Ini mencegah false success — pengguna akan tahu pengiriman gagal.
+      throw Exception(
+        'Tidak dapat membuka WhatsApp. Pastikan WhatsApp sudah terpasang.',
+      );
     }
   }
 }

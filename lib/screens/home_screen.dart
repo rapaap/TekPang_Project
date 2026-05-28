@@ -17,7 +17,6 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final isFormComplete = selectedLayanan != null && selectedLevel != null;
-    final screenHeight = MediaQuery.of(context).size.height;
 
     return Scaffold(
       appBar: AppBar(
@@ -126,7 +125,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 16),
                         child: DropdownButtonFormField<String>(
-                          value: selectedLayanan,
+                          initialValue: selectedLayanan,
                           hint: const Text("Pilih Jenis Keperluan"),
                           decoration: InputDecoration(
                             labelText: "Jenis Layanan",
@@ -183,7 +182,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 16),
                         child: DropdownButtonFormField<String>(
-                          value: selectedLevel,
+                          initialValue: selectedLevel,
                           hint: const Text("Pilih Tingkat Kesulitan"),
                           decoration: InputDecoration(
                             labelText: "Tingkat Kesulitan",
