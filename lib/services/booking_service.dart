@@ -8,30 +8,37 @@ class BookingService {
 
   static Future<bool> simpanDataKeSistem(BookingModel data) async {
     try {
-      // Coba kirim data lewat WhatsApp.
-      // Jika berhasil, kembalikan true.
       await kirimKeWhatsApp(data);
       return true;
     } catch (e) {
-      // Jika terjadi error, tangkap dan kembalikan false.
-      // Error bisa terjadi jika WhatsApp tidak dapat dibuka.
       return false;
     }
   }
 
   static Future<void> kirimKeWhatsApp(BookingModel data) async {
-    // Gunakan nilai default jika ada field yang null untuk menghindari teks "null".
+    // Gunakan nilai default jika ada field yang null.
     final layanan = data.jenisKeperluan ?? '-';
-    final tingkat = data.tingkatKesulitan ?? '-';
+    final servis = data.jenisServis ?? '-';
     final masalah = data.deskripsi ?? '-';
     final kontak = data.noWhatsapp ?? '-';
+    final mekanik = data.namaMekanik ?? '-';
+
+    // Buat baris lokasi jika koordinat tersedia.
+    String lokasiInfo = '-';
+    if (data.latitude != null && data.longitude != null) {
+      final lat = data.latitude!.toStringAsFixed(6);
+      final lng = data.longitude!.toStringAsFixed(6);
+      lokasiInfo = 'https://maps.google.com/?q=$lat,$lng';
+    }
 
     final String pesan =
-        "Halo Admin, Saya butuh teknisi:\n\n"
+        "Halo Admin, ada pesanan masuk:\n\n"
         "*Layanan:* $layanan\n"
-        "*Tingkat:* $tingkat\n"
-        "*Masalah:* $masalah\n"
-        "*Kontak WA:* $kontak";
+        "*Jenis Motor:* $servis\n"
+        "*Detail Masalah:* $masalah\n"
+        "*Mekanik Dipilih:* $mekanik\n"
+        "*Kontak WA:* $kontak\n"
+        "*Lokasi Customer:* $lokasiInfo";
 
     final whatsappAppUri = Uri.parse(
       "whatsapp://send?phone=$_adminPhone&text=${Uri.encodeComponent(pesan)}",
@@ -41,14 +48,10 @@ class BookingService {
     );
 
     if (await canLaunchUrl(whatsappAppUri)) {
-      // Jika WhatsApp terpasang, gunakan skema aplikasi WhatsApp.
       await launchUrl(whatsappAppUri, mode: LaunchMode.externalApplication);
     } else if (await canLaunchUrl(whatsappWebUri)) {
-      // Jika aplikasi tidak tersedia, buka WhatsApp Web sebagai fallback.
       await launchUrl(whatsappWebUri, mode: LaunchMode.externalApplication);
     } else {
-      // Jika tidak ada cara untuk membuka WhatsApp, lempar exception.
-      // Ini mencegah false success — pengguna akan tahu pengiriman gagal.
       throw Exception(
         'Tidak dapat membuka WhatsApp. Pastikan WhatsApp sudah terpasang.',
       );
